@@ -16,7 +16,6 @@
 
 package com.android.axion.axpcmode.ui.components
 
-import android.app.ActivityTaskManager
 import android.app.WallpaperManager
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
@@ -58,6 +57,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import android.window.TaskSnapshotManager
 import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.res.stringResource
 import com.android.axion.axpcmode.ui.windows.WindowState
@@ -91,16 +91,15 @@ fun TasksOverviewPanel(
 
     val taskSnapshots = remember { mutableStateMapOf<Int, Bitmap?>() }
     LaunchedEffect(runningTasks) {
-        val atm = ActivityTaskManager.getService()
         runningTasks.forEach { task ->
             if (task.taskId != -1 && !taskSnapshots.containsKey(task.taskId)) {
                 try {
-                    val snapshot = atm.getTaskSnapshot(task.taskId, false)
+                    val snapshot = TaskSnapshotManager.getInstance()
+                        .getTaskSnapshot(task.taskId, TaskSnapshotManager.RESOLUTION_HIGH)
                     val bitmap =
                         snapshot?.let { s ->
                             try {
-                                Bitmap.wrapHardwareBuffer(s.hardwareBuffer, s.colorSpace)
-                                    ?.copy(Bitmap.Config.ARGB_8888, false)
+                                s.wrapToBitmap()?.copy(Bitmap.Config.ARGB_8888, false)
                             } catch (e: Exception) {
                                 null
                             }
